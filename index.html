@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>SpeedZone | Loja Esportiva</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="nav-container">
+        <div class="logo">
+          <i class="fas fa-bolt"></i>
+          <span>SPEEDZONE</span>
+        </div>
+        <div class="nav-links" id="navLinks">
+          <a href="#" data-page="home" class="nav-link active">Home</a>
+          <a href="#" data-page="products" class="nav-link">Produtos</a>
+          <a href="#" data-page="cart" class="nav-link"
+            >Carrinho <span id="cartCountBadge" class="cart-badge">0</span></a
+          >
+          <a href="#" data-page="contact" class="nav-link">Contato</a>
+          <a href="#" data-page="about" class="nav-link">Sobre</a>
+          <a href="#" data-page="login" class="nav-link">Entrar</a>
+        </div>
+        <div class="mobile-menu" id="mobileMenuBtn">
+          <i class="fas fa-bars"></i>
+        </div>
+      </div>
+    </header>
+
+    <main id="app" class="main-content"></main>
+
+    <script>
+      // =====================================================
+      // PRODUTOS
+      // =====================================================
+
+      const produtosData = [
+        {
+          id: 1,
+          nome: "Chuteira Predator Elite",
+          preco: 449.9,
+          categoria: "futebol",
+          icone: "fas fa-futbol",
+          imagem:
+            "https://acdn-us.mitiendanube.com/stores/005/143/577/products/d88bfc6e-2b6bad0ebe541da37717393693929195-480-0.webp",
+        },
+        {
+          id: 2,
+          nome: "Camisa Treino Dry",
+          preco: 129.9,
+          categoria: "futebol",
+          icone: "fas fa-tshirt",
+          imagem: "https://imgcentauro-a.akamaihd.net/1200x1200/M12G2O02A3.jpg",
+        },
+        {
+          id: 3,
+          nome: "Kit Academia Premium",
+          preco: 299.9,
+          categoria: "academia",
+          icone: "fas fa-dumbbell",
+          imagem:
+            "https://img.irroba.com.br/fit-in/600x600/filters:fill(fff):quality(80)/w2steaoe/catalog66daff859c9dc.jpeg",
+        },
+        {
+          id: 4,
+          nome: "Legging Performance",
+          preco: 159.9,
+          categoria: "academia",
+          icone: "fas fa-female",
+          imagem:
+            "https://acdn-us.mitiendanube.com/stores/005/315/244/products/cal-a-legging-feminina-emana-mammuth-adventure-performance-03-6y23b6g1zm-4228e7ab265db151d317302205397939-1024-1024.webp",
+        },
+        {
+          id: 5,
+          nome: "Tênis Run Boost 5",
+          preco: 399.9,
+          categoria: "corrida",
+          icone: "fas fa-shoe-prints",
+          imagem:
+            "https://images.tcdn.com.br/img/img_prod/1225907/tenis_pureboost_5_running_feminino_1277_1_e981c5c014d631c26de5d58439f34ec5.jpg",
+        },
+        {
+          id: 6,
+          nome: "Relógio GPS Runner",
+          preco: 789.9,
+          categoria: "corrida",
+          icone: "fas fa-clock",
+          imagem:
+            "https://static.bikecenterribeirao.com.br/public/bikecenterribeirao/imagens/produtos/relogio-c-gps-tomtom-runner-2-65f3a9623da08.jpg",
+        },
+        {
+          id: 7,
+          nome: "Bola Oficial NBA",
+          preco: 249.9,
+          categoria: "basquete",
+          icone: "fas fa-basketball-ball",
+          imagem:
+            "https://static.lojanba.com/produtos/bola-de-basquete-wilson-nba-authentic-indoor-outdoor-7/38/D25-3615-138/D25-3615-138_zoom1.jpg?ts=1772762041&ims=544x",
+        },
+        {
+          id: 8,
+          nome: "Tênis High Top",
+          preco: 389.9,
+          categoria: "basquete",
+          icone: "fas fa-shoe-prints",
+          imagem:
+            "https://cdnv2.moovin.com.br/maryjane/imagens/produtos/det/tenis-high-school-2-0-feminino-9caf14a1b2bad79d9ac2396d6ab6a765.jpg",
+        },
+      ];
+
+      // Variáveis globais
+      let carrinho = [];
+      let usuarioLogado = null;
+      let currentPage = "home";
+      let activeFilter = "todos";
+
+      const app = document.getElementById("app");
+
+      function showToast(msg) {
+        const toast = document.createElement("div");
+        toast.className = "toast-feedback";
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+      }
+
+      function updateCartBadge() {
+        const totalItens = carrinho.reduce(
+          (sum, item) => sum + item.quantidade,
+          0,
+        );
+        const badge = document.getElementById("cartCountBadge");
+        if (badge) badge.innerText = totalItens;
+        localStorage.setItem("speedzone_cart", JSON.stringify(carrinho));
+      }
+
+      function saveCart() {
+        localStorage.setItem("speedzone_cart", JSON.stringify(carrinho));
+        updateCartBadge();
+      }
+
+      function loadCart() {
+        const stored = localStorage.getItem("speedzone_cart");
+        if (stored) {
+          try {
+            carrinho = JSON.parse(stored);
+          } catch (e) {
+            carrinho = [];
+          }
+        } else {
+          carrinho = [];
+        }
+        updateCartBadge();
+      }
+
+      function addToCart(produto) {
+        const existing = carrinho.find((item) => item.id === produto.id);
+        if (existing) {
+          existing.quantidade++;
+        } else {
+          carrinho.push({ ...produto, quantidade: 1 });
+        }
+        saveCart();
+        showToast(produto.nome + " adicionado ao carrinho!");
+        if (currentPage === "cart") renderCurrentPage();
+        updateCartBadge();
+      }
+
+      function removeFromCart(id) {
+        const index = carrinho.findIndex((item) => item.id === id);
+        if (index !== -1) {
+          if (carrinho[index].quantidade > 1) {
+            carrinho[index].quantidade--;
+          } else {
+            carrinho.splice(index, 1);
+          }
+          saveCart();
+          showToast("Carrinho atualizado");
+          if (currentPage === "cart") renderCurrentPage();
+          updateCartBadge();
+        }
+      }
+
+      function getCartTotal() {
+        return carrinho.reduce(
+          (sum, item) => sum + item.preco * item.quantidade,
+          0,
+        );
+      }
+
+      function renderProductImage(produto) {
+        if (produto.imagem && produto.imagem !== "") {
+          return `<img src="${produto.imagem}" alt="${produto.nome}" loading="lazy" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'${produto.icone}\' style=\'font-size: 5rem; color: #e31b23;\'></i>'">`;
+        }
+        return `<i class="${produto.icone}"></i>`;
+      }
+
+      function renderHome() {
+        return `
+                <div class="section">
+                    <div class="banner">
+                        <h1>OS MELHORES <span>ARTIGOS ESPORTIVOS</span></h1>
+                        <p style="margin: 1rem 0; opacity:0.9">Performance, estilo e inovação para você ir além.</p>
+                        <button class="btn-primary" id="verProdutosBtn">VER PRODUTOS →</button>
+                    </div>
+                    <h2 style="margin-bottom: 1rem;">Categorias em Destaque</h2>
+                    <div class="categories-grid">
+                        <div class="cat-card" data-cat="futebol"><i class="fas fa-futbol"></i> Futebol</div>
+                        <div class="cat-card" data-cat="academia"><i class="fas fa-dumbbell"></i> Academia</div>
+                        <div class="cat-card" data-cat="corrida"><i class="fas fa-running"></i> Corrida</div>
+                        <div class="cat-card" data-cat="basquete"><i class="fas fa-basketball-ball"></i> Basquete</div>
+                    </div>
+                    <h2 style="margin: 2rem 0 1rem;">Produtos em Destaque</h2>
+                    <div class="products-grid" id="destaquesGrid"></div>
+                </div>
+            `;
+      }
+
+      function renderProducts() {
+        let filtered = [...produtosData];
+        if (activeFilter !== "todos") {
+          filtered = produtosData.filter((p) => p.categoria === activeFilter);
+        }
+        const productsHtml = filtered
+          .map(
+            (prod) => `
+                <div class="product-card">
+                    <div class="product-img">
+                        ${renderProductImage(prod)}
+                    </div>
+                    <div class="product-name">${prod.nome}</div>
+                    <div class="product-price">R$ ${prod.preco.toFixed(2)}</div>
+                    <button class="btn-cart" data-id="${prod.id}" data-nome="${prod.nome}" data-preco="${prod.preco}" data-icone="${prod.icone}" data-imagem="${prod.imagem || ""}">+ Adicionar ao carrinho</button>
+                </div>
+            `,
+          )
+          .join("");
+
+        return `
+                <div class="section">
+                    <h2 style="margin-bottom: 1rem;">Nossos Produtos</h2>
+                    <div class="filter-bar">
+                        <button class="filter-btn ${activeFilter === "todos" ? "active-filter" : ""}" data-filter="todos">Todos</button>
+                        <button class="filter-btn ${activeFilter === "futebol" ? "active-filter" : ""}" data-filter="futebol">Futebol</button>
+                        <button class="filter-btn ${activeFilter === "academia" ? "active-filter" : ""}" data-filter="academia">Academia</button>
+                        <button class="filter-btn ${activeFilter === "corrida" ? "active-filter" : ""}" data-filter="corrida">Corrida</button>
+                        <button class="filter-btn ${activeFilter === "basquete" ? "active-filter" : ""}" data-filter="basquete">Basquete</button>
+                    </div>
+                    <div class="products-grid" id="productsGrid">${productsHtml}</div>
+                </div>
+            `;
+      }
+
+      function renderCart() {
+        if (carrinho.length === 0) {
+          return `<div class="empty-state"><i class="fas fa-shopping-cart"></i><p>Seu carrinho está vazio</p><button class="btn-primary" id="goToProducts">Explorar produtos</button></div>`;
+        }
+        const itemsHtml = carrinho
+          .map(
+            (item) => `
+                <div class="cart-item">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="width: 50px; height: 50px; border-radius: 12px; overflow: hidden; background: #1a1e28;">
+                            ${item.imagem ? `<img src="${item.imagem}" alt="${item.nome}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'${item.icone}\' style=\'font-size: 1.8rem; color: #e31b23; display: flex; align-items: center; justify-content: center; height: 100%;\'></i>'">` : `<i class="${item.icone}" style="font-size: 1.8rem; color: #e31b23; display: flex; align-items: center; justify-content: center; height: 100%;"></i>`}
+                        </div>
+                        <strong>${item.nome}</strong>
+                    </div>
+                    <div>R$ ${item.preco.toFixed(2)}</div>
+                    <div class="quantity-control">
+                        <button class="btn-remove" data-id="${item.id}" data-action="decr">-</button>
+                        <span style="min-width: 30px; text-align: center;">${item.quantidade}</span>
+                        <button class="btn-remove" data-id="${item.id}" data-action="incr">+</button>
+                        <button class="btn-remove" data-id="${item.id}" data-action="remove" style="background:#e31b23; color:white;">Remover</button>
+                    </div>
+                    <div>R$ ${(item.preco * item.quantidade).toFixed(2)}</div>
+                </div>
+            `,
+          )
+          .join("");
+        const total = getCartTotal();
+        return `
+                <div class="section">
+                    <h2>Meu Carrinho</h2>
+                    <div class="cart-items-list">
+                        ${itemsHtml}
+                        <div class="cart-total">Total: R$ ${total.toFixed(2)}</div>
+                        <button class="btn-primary" id="finalizarCompraBtn" style="margin-top: 1rem;">Finalizar Compra</button>
+                    </div>
+                </div>
+            `;
+      }
+
+      function renderContact() {
+        return `
+                <div class="section">
+                    <div class="contact-container">
+                        <div class="contact-header">
+                            <h1><i class="fas fa-envelope"></i> Entre em Contato</h1>
+                            <p>Estamos aqui para ajudar! Envie sua mensagem e retornaremos em breve.</p>
+                        </div>
+                        
+                        <div class="contact-grid">
+                            <div class="contact-info">
+                                <div class="info-card">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <h3>Endereço</h3>
+                                    <p>Barao de Monte Alto, 577</p>
+                                    <p>Muriaé - MG, 01310-100</p>
+                                </div>
+                                <div class="info-card">
+                                    <i class="fas fa-phone"></i>
+                                    <h3>Telefone</h3>
+                                    <p>(32) 4002-8922</p>
+                                    <p>(32) 98765-4321</p>
+                                </div>
+                                <div class="info-card">
+                                    <i class="fas fa-clock"></i>
+                                    <h3>Horário de Atendimento</h3>
+                                    <p>Segunda a Sexta: 9h às 18h</p>
+                                    <p>Sábado: 9h às 14h</p>
+                                    <p>Domingo: Fechado</p>
+                                </div>
+                                <div class="info-card">
+                                    <i class="fas fa-envelope"></i>
+                                    <h3>E-mail</h3>
+                                    <p>contato@speedzone.com.br</p>
+                                    <p>sac@speedzone.com.br</p>
+                                </div>
+                            </div>
+                            
+                            <div class="contact-form">
+                                <h3>Envie sua mensagem</h3>
+                                <form id="contactForm">
+                                    <div class="form-group">
+                                        <input type="text" id="contactNome" placeholder="Seu nome" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <input type="email" id="contactEmail" placeholder="Seu e-mail" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <input type="text" id="contactAssunto" placeholder="Assunto" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <textarea id="contactMensagem" rows="5" placeholder="Sua mensagem" required></textarea>
+                                    </div>
+                                    <button type="submit" class="btn-primary" style="width: 100%;">Enviar Mensagem</button>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <div class="map-container">
+                            <h3>Nossa Localização</h3>
+                            <div class="map-placeholder">
+                                <i class="fas fa-map"></i>
+                                <p>Barao de Monte Alto, 577 - Muriaé, MG</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+      }
+
+      function renderAbout() {
+        return `
+                <div class="section">
+                    <div class="about-container">
+                        <div class="about-hero">
+                            <h1><i class="fas fa-bolt"></i> SpeedZone</h1>
+                            <p>Movidos pela paixão pelo esporte</p>
+                        </div>
+                        
+                        <div class="about-content">
+                            <div class="about-story">
+                                <h2>Nossa História</h2>
+                                <p>A SpeedZone nasceu em 2020 com um propósito claro: oferecer aos atletas e entusiastas do esporte os melhores produtos com qualidade e preço justo. Começamos como uma pequena loja online e hoje somos referência no mercado esportivo brasileiro.</p>
+                                <p>Nossa trajetória é marcada pela dedicação em proporcionar a melhor experiência de compra, com produtos selecionados das melhores marcas e um atendimento personalizado que faz toda a diferença.</p>
+                            </div>
+                            
+                            <div class="about-mission">
+                                <div class="mission-card">
+                                    <i class="fas fa-eye"></i>
+                                    <h3>Missão</h3>
+                                    <p>Inspirar e equipar pessoas para alcançarem seus melhores resultados através do esporte, oferecendo produtos de alta performance e qualidade.</p>
+                                </div>
+                                <div class="mission-card">
+                                    <i class="fas fa-bullseye"></i>
+                                    <h3>Visão</h3>
+                                    <p>Ser reconhecida como a principal referência em artigos esportivos do Brasil, unindo tecnologia, inovação e paixão pelo esporte.</p>
+                                </div>
+                                <div class="mission-card">
+                                    <i class="fas fa-heart"></i>
+                                    <h3>Valores</h3>
+                                    <p>Paixão pelo esporte, compromisso com a qualidade, inovação constante, respeito ao cliente e responsabilidade social.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="about-values">
+                                <h2>Por que escolher a SpeedZone?</h2>
+                                <div class="values-grid">
+                                    <div class="value-item">
+                                        <i class="fas fa-tag"></i>
+                                        <h4>Melhores Preços</h4>
+                                        <p>Garantimos o melhor custo-benefício do mercado.</p>
+                                    </div>
+                                    <div class="value-item">
+                                        <i class="fas fa-truck"></i>
+                                        <h4>Entrega Rápida</h4>
+                                        <p>Enviamos para todo o Brasil com agilidade.</p>
+                                    </div>
+                                    <div class="value-item">
+                                        <i class="fas fa-shield-alt"></i>
+                                        <h4>Produtos Originais</h4>
+                                        <p>100% originais com garantia de qualidade.</p>
+                                    </div>
+                                    <div class="value-item">
+                                        <i class="fas fa-headset"></i>
+                                        <h4>Suporte Especializado</h4>
+                                        <p>Equipe pronta para te ajudar em todas as etapas.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+      }
+
+      function renderLogin() {
+        const logged = usuarioLogado;
+        if (logged) {
+          return `
+                    <div class="form-card" style="text-align:center">
+                        <i class="fas fa-check-circle" style="font-size: 3rem; color:#e31b23;"></i>
+                        <h2 style="margin: 1rem 0;">Bem-vindo, ${logged.nome}!</h2>
+                        <p>Email: ${logged.email}</p>
+                        <button class="btn-primary" id="logoutBtn" style="margin-top: 1.5rem;">Sair da conta</button>
+                    </div>
+                `;
+        }
+        return `
+                <div class="form-card" id="authCard">
+                    <h2 id="formTitle">Acessar conta</h2>
+                    <div id="authForm">
+                        <div class="form-group"><input type="text" id="loginNome" placeholder="Nome completo"></div>
+                        <div class="form-group"><input type="email" id="loginEmail" placeholder="E-mail"></div>
+                        <div class="form-group"><input type="password" id="loginSenha" placeholder="Senha (min 4 caracteres)"></div>
+                        <button class="btn-primary" id="submitAuthBtn" style="width: 100%;">Entrar / Cadastrar</button>
+                        <div class="switch-form" id="switchToRegister">Não tem conta? Cadastre-se</div>
+                        <div id="authError" class="error-msg"></div>
+                    </div>
+                </div>
+            `;
+      }
+
+      function bindPageEvents() {
+        if (currentPage === "home") {
+          const verBtn = document.getElementById("verProdutosBtn");
+          if (verBtn)
+            verBtn.addEventListener("click", () => navigateTo("products"));
+
+          document.querySelectorAll(".cat-card").forEach((card) => {
+            card.addEventListener("click", (e) => {
+              const cat = card.getAttribute("data-cat");
+              if (cat) {
+                activeFilter = cat;
+                navigateTo("products");
+              }
+            });
+          });
+
+          const destaqueGrid = document.getElementById("destaquesGrid");
+          if (destaqueGrid) {
+            const destaques = produtosData.slice(0, 4);
+            destaqueGrid.innerHTML = destaques
+              .map(
+                (prod) => `
+                        <div class="product-card">
+                            <div class="product-img">
+                                ${renderProductImage(prod)}
+                            </div>
+                            <div class="product-name">${prod.nome}</div>
+                            <div class="product-price">R$ ${prod.preco.toFixed(2)}</div>
+                            <button class="btn-cart" data-id="${prod.id}" data-nome="${prod.nome}" data-preco="${prod.preco}" data-icone="${prod.icone}" data-imagem="${prod.imagem || ""}">Adicionar</button>
+                        </div>
+                    `,
+              )
+              .join("");
+            attachProductButtons();
+          }
+        }
+
+        if (currentPage === "products") {
+          attachProductButtons();
+          document.querySelectorAll(".filter-btn").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+              const filterVal = btn.getAttribute("data-filter");
+              if (filterVal) {
+                activeFilter = filterVal;
+                renderCurrentPage();
+              }
+            });
+          });
+        }
+
+        if (currentPage === "cart") {
+          document.querySelectorAll(".btn-remove").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+              const id = parseInt(btn.getAttribute("data-id"));
+              const action = btn.getAttribute("data-action");
+              if (action === "remove") {
+                const itemIndex = carrinho.findIndex((i) => i.id === id);
+                if (itemIndex !== -1) {
+                  carrinho.splice(itemIndex, 1);
+                  saveCart();
+                  renderCurrentPage();
+                }
+              } else if (action === "decr") {
+                removeFromCart(id);
+                renderCurrentPage();
+              } else if (action === "incr") {
+                const prod = carrinho.find((i) => i.id === id);
+                if (prod) {
+                  prod.quantidade++;
+                  saveCart();
+                  renderCurrentPage();
+                }
+              }
+              updateCartBadge();
+            });
+          });
+
+          const finalizar = document.getElementById("finalizarCompraBtn");
+          if (finalizar) {
+            finalizar.addEventListener("click", () => {
+              if (carrinho.length > 0) {
+                alert(
+                  "Compra simulada com sucesso! Obrigado por escolher a SpeedZone.",
+                );
+                carrinho = [];
+                saveCart();
+                renderCurrentPage();
+                updateCartBadge();
+              }
+            });
+          }
+
+          const goProd = document.getElementById("goToProducts");
+          if (goProd)
+            goProd.addEventListener("click", () => navigateTo("products"));
+        }
+
+        if (currentPage === "contact") {
+          const contactForm = document.getElementById("contactForm");
+          if (contactForm) {
+            contactForm.addEventListener("submit", (e) => {
+              e.preventDefault();
+              const nome = document.getElementById("contactNome").value;
+              const email = document.getElementById("contactEmail").value;
+              const assunto = document.getElementById("contactAssunto").value;
+              const mensagem = document.getElementById("contactMensagem").value;
+
+              if (nome && email && assunto && mensagem) {
+                showToast(
+                  "Mensagem enviada com sucesso! Entraremos em contato em breve.",
+                );
+                contactForm.reset();
+              } else {
+                showToast("Por favor, preencha todos os campos.");
+              }
+            });
+          }
+        }
+
+        if (currentPage === "about") {
+          // Sem eventos específicos por enquanto
+        }
+
+        if (currentPage === "login") {
+          const logged = usuarioLogado;
+          if (!logged) {
+            const submitBtn = document.getElementById("submitAuthBtn");
+            const switchBtn = document.getElementById("switchToRegister");
+            let isRegisterMode = false;
+            const formTitle = document.getElementById("formTitle");
+            const authError = document.getElementById("authError");
+
+            if (submitBtn) {
+              submitBtn.addEventListener("click", () => {
+                const nome = document.getElementById("loginNome").value.trim();
+                const email = document
+                  .getElementById("loginEmail")
+                  .value.trim();
+                const senha = document
+                  .getElementById("loginSenha")
+                  .value.trim();
+
+                if (!email || !senha || !nome) {
+                  authError.innerText = "Preencha todos os campos.";
+                  return;
+                }
+                if (senha.length < 4) {
+                  authError.innerText =
+                    "Senha deve ter pelo menos 4 caracteres.";
+                  return;
+                }
+
+                if (isRegisterMode) {
+                  const users = JSON.parse(
+                    localStorage.getItem("speedzone_users") || "[]",
+                  );
+                  const exists = users.find((u) => u.email === email);
+                  if (exists) {
+                    authError.innerText = "E-mail já cadastrado! Faça login.";
+                    return;
+                  }
+                  const newUser = { nome, email, senha };
+                  users.push(newUser);
+                  localStorage.setItem(
+                    "speedzone_users",
+                    JSON.stringify(users),
+                  );
+                  usuarioLogado = { nome, email };
+                  localStorage.setItem(
+                    "speedzone_user",
+                    JSON.stringify(usuarioLogado),
+                  );
+                  showToast("Cadastro realizado! Bem-vindo.");
+                  renderCurrentPage();
+                } else {
+                  const users = JSON.parse(
+                    localStorage.getItem("speedzone_users") || "[]",
+                  );
+                  const found = users.find(
+                    (u) => u.email === email && u.senha === senha,
+                  );
+                  if (found) {
+                    usuarioLogado = { nome: found.nome, email: found.email };
+                    localStorage.setItem(
+                      "speedzone_user",
+                      JSON.stringify(usuarioLogado),
+                    );
+                    showToast("Login efetuado, " + found.nome + "!");
+                    renderCurrentPage();
+                  } else {
+                    authError.innerText =
+                      "Credenciais inválidas ou usuário não cadastrado.";
+                  }
+                }
+              });
+            }
+
+            if (switchBtn) {
+              switchBtn.addEventListener("click", () => {
+                isRegisterMode = !isRegisterMode;
+                formTitle.innerText = isRegisterMode
+                  ? "Criar Conta"
+                  : "Acessar conta";
+                switchBtn.innerText = isRegisterMode
+                  ? "Já tenho conta? Entrar"
+                  : "Não tem conta? Cadastre-se";
+                const nomeField = document.getElementById("loginNome");
+                if (nomeField)
+                  nomeField.placeholder = isRegisterMode
+                    ? "Nome completo *"
+                    : "Nome completo";
+                authError.innerText = "";
+              });
+            }
+          } else {
+            const logoutBtn = document.getElementById("logoutBtn");
+            if (logoutBtn) {
+              logoutBtn.addEventListener("click", () => {
+                usuarioLogado = null;
+                localStorage.removeItem("speedzone_user");
+                showToast("Você saiu da conta.");
+                renderCurrentPage();
+              });
+            }
+          }
+        }
+      }
+
+      function attachProductButtons() {
+        document.querySelectorAll(".btn-cart").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            const id = parseInt(btn.getAttribute("data-id"));
+            const nome = btn.getAttribute("data-nome");
+            const preco = parseFloat(btn.getAttribute("data-preco"));
+            const icone =
+              btn.getAttribute("data-icone") || "fas fa-shopping-bag";
+            const imagem = btn.getAttribute("data-imagem") || "";
+            const produtoCompleto = produtosData.find((p) => p.id === id);
+            const produto = {
+              id,
+              nome,
+              preco,
+              icone,
+              imagem: produtoCompleto ? produtoCompleto.imagem : imagem,
+              categoria: produtoCompleto
+                ? produtoCompleto.categoria
+                : "destaque",
+            };
+            addToCart(produto);
+          });
+        });
+      }
+
+      function renderCurrentPage() {
+        let html = "";
+        if (currentPage === "home") html = renderHome();
+        else if (currentPage === "products") html = renderProducts();
+        else if (currentPage === "cart") html = renderCart();
+        else if (currentPage === "contact") html = renderContact();
+        else if (currentPage === "about") html = renderAbout();
+        else if (currentPage === "login") html = renderLogin();
+        app.innerHTML = html;
+        bindPageEvents();
+      }
+
+      function navigateTo(page) {
+        currentPage = page;
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          if (link.getAttribute("data-page") === page)
+            link.classList.add("active");
+          else link.classList.remove("active");
+        });
+        renderCurrentPage();
+        if (window.innerWidth <= 768) {
+          document.getElementById("navLinks").classList.remove("active");
+        }
+      }
+
+      function loadUser() {
+        const storedUser = localStorage.getItem("speedzone_user");
+        if (storedUser) {
+          try {
+            usuarioLogado = JSON.parse(storedUser);
+          } catch (e) {}
+        }
+      }
+
+      function init() {
+        loadCart();
+        loadUser();
+
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          link.addEventListener("click", (e) => {
+            e.preventDefault();
+            const page = link.getAttribute("data-page");
+            if (page) navigateTo(page);
+          });
+        });
+
+        const mobileBtn = document.getElementById("mobileMenuBtn");
+        const navLinksDiv = document.getElementById("navLinks");
+        if (mobileBtn) {
+          mobileBtn.addEventListener("click", () => {
+            navLinksDiv.classList.toggle("active");
+          });
+        }
+
+        navigateTo("home");
+      }
+
+      init();
+    </script>
+  </body>
+</html>
